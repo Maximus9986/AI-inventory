@@ -12,24 +12,25 @@ def init_db():
             item_name TEXT UNIQUE NOT NULL,
             category TEXT NOT NULL,
             quantity INTEGER NOT NULL,
-            price REAL NOT NULL
+            price REAL NOT NULL,
+            reorder_threshold INTEGER NOT NULL DEFAULT 10
         )
     """)
 
     # 3. Seed the warehouse with mock data
     sample_items = [
-        ("Ergonomic Office Chair", "Furniture", 15, 199.99),
-        ("27-inch 4K Monitor", "Electronics", 8, 349.50),
-        ("Mechanical Keyboard", "Electronics", 25, 89.99),
-        ("Wireless Mouse", "Electronics", 4, 29.99),  # Low stock
-        ("Standing Desk", "Furniture", 2, 450.00),    # Low stock
-        ("USB-C Hub", "Accessories", 40, 15.00)
+        ("Ergonomic Office Chair", "Furniture", 15, 199.99, 10),
+        ("27-inch 4K Monitor", "Electronics", 8, 349.50, 5),
+        ("Mechanical Keyboard", "Electronics", 25, 89.99, 15),
+        ("Wireless Mouse", "Electronics", 4, 29.99, 10),  # Low stock
+        ("Standing Desk", "Furniture", 2, 450.00, 5),    # Low stock
+        ("USB-C Hub", "Accessories", 40, 15.00, 20)
     ]
 
     # Insert items, ignoring if they already exist
     cursor.executemany("""
-        INSERT OR IGNORE INTO inventory (item_name, category, quantity, price)
-        VALUES (?, ?, ?, ?)
+        INSERT OR IGNORE INTO inventory (item_name, category, quantity, price, reorder_threshold)
+        VALUES (?, ?, ?, ?, ?)
     """, sample_items)
 
     # 4. Save changes and close connection

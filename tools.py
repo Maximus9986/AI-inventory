@@ -1,36 +1,82 @@
 import sqlite3
 from langchain_core.tools import tool
 
+# Helper function to connect to the database
 def get_db_connection():
-    """Helper function to establish a database connection."""
     conn = sqlite3.connect("inventory.db")
-    # This allows us to access columns by name (like a dictionary)
-    conn.row_factory = sqlite3.Row 
+    conn.row_factory = sqlite3.Row  # Allows us to access columns by name
     return conn
 
 @tool
-def check_stock(item_name: str) -> str:
-    """Fetches the current stock quantity and price of a specific item in the inventory."""
+def get_stock(item_name: str) -> str:
+    """
+    Checks the current inventory quantity and price for a specific item.
+    Use this when a user asks how many of an item we have, or what it costs.
+    """
     conn = get_db_connection()
     cursor = conn.cursor()
-    cursor.execute("SELECT quantity, price FROM inventory WHERE item_name = ?", (item_name,))
+    
+    cursor.execute("SELECT quantity, price FROM inventory WHERE item_name LIKE ?", (f"%{item_name}%",))
     result = cursor.fetchone()
     conn.close()
     
     if result:
         return f"We have {result['quantity']} units of '{item_name}' in stock at ${result['price']} each."
-    return f"Item '{item_name}' not found in the warehouse."
+    else:
+        return f"Item '{item_name}' was not found in the inventory."
 
 @tool
-def check_low_stock(threshold: int = 10) -> str:
-    """Returns a list of items that have a quantity below the given threshold. Useful for reordering."""
+def update_stock(item_name: str, quantity_change: int) -> str:
+    """
+    Updates the inventory quantity for a specific item. 
+    Use positive numbers to add stock, and negative numbers to remove stock.
+    Use this when a user says we received new stock or sold some items.
+    """
     conn = get_db_connection()
     cursor = conn.cursor()
-    cursor.execute("SELECT item_name, quantity FROM inventory WHERE quantity < ?", (threshold,))
+    
+    # First, check if the item exists and get current quantity
+    cursor.execute("SELECT quantity FROM inventory WHERE item_name LIKE ?", (f"%{item_name}%",))
+    result = cursor.fetchone()
+    
+    if not result:
+        conn.close()
+        return f"Cannot update. Item '{item_name}' does not exist in the database."
+    
+    current_quantity = result['quantity']
+    new_quantity = current_quantity + quantity_change
+    
+    # Prevent negative inventory
+    if new_quantity < 0:
+        conn.close()
+        return f"Transaction failed: Cannot remove {abs(quantity_change)} items. We only have {current_quantity} '{item_name}' in stock."
+    
+    # Apply the update
+    cursor.execute("UPDATE inventory SET quantity = ? WHERE item_name LIKE ?", (new_quantity, f"%{item_name}%"))
+    conn.commit()
+    conn.close()
+    
+    return f"Success! Inventory updated. We now have {new_quantity} units of '{item_name}'."
+
+@tool
+def check_low_stock() -> str:
+    """
+    Checks the database for any items that have fallen below their reorder threshold.
+    Use this when a user asks what needs to be reordered or what is running low.
+    """
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    
+    cursor.execute("SELECT item_name, quantity, reorder_threshold FROM inventory WHERE quantity <= reorder_threshold")
     results = cursor.fetchall()
     conn.close()
     
-    if results:
-        items = [f"{row['item_name']} (Qty: {row['quantity']})" for row in results]
-        return "Low stock items needing reorder: " + ", ".join(items)
-    return "Inventory is healthy. No items are below the threshold."
+    if not results:
+        return "All items are currently sufficiently stocked."
+    
+    low_stock_items = []
+    for row in results:
+        low_stock_items.append(f"- {row['item_name']}: {row['quantity']} left (Threshold: {row['reorder_threshold']})")
+        
+    formatted_list = "\n".join(low_stock_items)
+    return f"The following items are running low and need to be reordered:\n{formatted_list}"

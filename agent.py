@@ -3,8 +3,7 @@ from dotenv import load_dotenv
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_classic.agents import AgentExecutor, create_tool_calling_agent  # <--- Updated import
 from langchain_core.prompts import ChatPromptTemplate
-from tools import check_stock, check_low_stock
-
+from tools import get_stock, update_stock, check_low_stock
 # Load environment variables from the .env file
 load_dotenv()
 
@@ -16,7 +15,7 @@ def get_inventory_agent():
     )
 
     # 2. Define the tools the agent is allowed to use
-    tools = [check_stock, check_low_stock]
+    tools = [get_stock, update_stock, check_low_stock]
 
     # 3. Create the System Prompt
     prompt = ChatPromptTemplate.from_messages([
