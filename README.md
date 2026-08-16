@@ -20,5 +20,22 @@ A tool-calling AI assistant built with Python, LangChain, and Streamlit that int
     git clone https://github.com/Maximus9986/AI-inventory.git
     cd AI-inventory
 
-2. **To install dependencies**
+2. **Create a virtual environment and activate**
+    python -m venv venv
+    # On Windows (PowerShell):
+    .\venv\Scripts\Activate.ps1
+    # On Windows (CMD):
+    venv\Scripts\activate.bat
+
+3.  **To install dependencies**
     run pip freeze > requirements.txt
+
+4. **Set up your environment variables**
+    create Create a .env file in the root directory and add your Google API key
+    GOOGLE_API_KEY=your_api_key_here
+
+5. **Initialise your database**
+    python db_setup.py
+
+6. **Run Streamlit web app**
+    streamlit run app.py
