@@ -16,6 +16,17 @@ def init_db():
             reorder_threshold INTEGER NOT NULL DEFAULT 10
         )
     """)
+    
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS audit_logs (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            timestamp DATETIME DEFAULT CURRENT_TIMESTAMP,
+            item_name TEXT,
+            proposed_change TEXT,
+            decision TEXT,
+            reasoning TEXT
+        )
+    ''')
 
     # 3. Seed the warehouse with mock data
     sample_items = [

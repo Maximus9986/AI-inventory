@@ -80,3 +80,13 @@ def check_low_stock() -> str:
         
     formatted_list = "\n".join(low_stock_items)
     return f"The following items are running low and need to be reordered:\n{formatted_list}"
+
+def log_agent_decision(item_name, proposed_change, decision, reasoning):
+    conn = sqlite3.connect('inventory.db')
+    cursor = conn.cursor()
+    cursor.execute('''
+        INSERT INTO audit_logs (item_name, proposed_change, decision, reasoning)
+        VALUES (?, ?, ?, ?)
+    ''', (str(item_name), str(proposed_change), str(decision), str(reasoning)))
+    conn.commit()
+    conn.close()
