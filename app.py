@@ -1,5 +1,6 @@
 import streamlit as st
-from agent import get_inventory_agent
+from agent import get_inventory_agent, pre_llm_firewall, create_db_snapshot
+from tools import log_agent_decision
 
 # 1. Set up the visual page configuration
 st.set_page_config(page_title="Warehouse AI Agent", page_icon="📦")
@@ -30,11 +31,26 @@ if prompt := st.chat_input("Ask about inventory (e.g., 'Check low stock')..."):
 
     # Show a loading spinner while the agent thinks
     with st.chat_message("assistant"):
-        with st.spinner("Checking the database..."):
+        with st.spinner("Analyzing input..."):
+            
+            # --- SECURITY LAYER 1: The Pre-LLM Firewall ---
+            is_safe, reason = pre_llm_firewall(prompt)
+            
+            if not is_safe:
+                # If the firewall catches it, block it immediately and stop
+                st.error(f"🚨 SECURITY ALERT: {reason}")
+                log_agent_decision("Unknown (Blocked)", prompt, "Reject", reason)
+                st.session_state.messages.append({"role": "assistant", "content": f"Blocked: {reason}"})
+                st.stop()  # Stops execution so it doesn't hang or hit Gemini
+            
+            # --- SECURITY LAYER 2: Pre-Feed Snapshot for Rollback ---
+            create_db_snapshot()
+
             try:
                 # Pass the input to Gemini
                 response = st.session_state.agent.invoke({"input": prompt})
                 answer = response["output"]
+                
                 # If Google returns a raw list of data blocks, just extract the text
                 if isinstance(answer, list):
                     answer = answer[0]["text"]

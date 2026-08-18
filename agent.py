@@ -17,7 +17,6 @@ def create_db_snapshot():
         print("Pre-feed snapshot created for rollback safety.")
 
 def get_inventory_agent():
-    # 1. Initialize Gemini Pro (Excellent at reasoning and tool calling)
     llm = ChatGoogleGenerativeAI(
         model="gemini-3.7-flash", 
         temperature=0
@@ -45,7 +44,6 @@ def get_inventory_agent():
     return agent_executor
 
 def pre_llm_firewall(feed_text):
-    # Convert to lowercase for easy matching
     text_lower = feed_text.lower()
     
     # 1. Block Prompt Injections

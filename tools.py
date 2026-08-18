@@ -49,7 +49,13 @@ def update_stock(item_name: str, quantity_change: int) -> str:
     # Prevent negative inventory
     if new_quantity < 0:
         conn.close()
-        return f"Transaction failed: Cannot remove {abs(quantity_change)} items. We only have {current_quantity} '{item_name}' in stock."
+        log_agent_decision(item_name, f"Change by {quantity_change}", "Escalate", f"Attempted negative inventory drop from {current_quantity}.")
+        return f"Transaction failed: Cannot remove {abs(quantity_change)} items. We only have {current_quantity} in stock."
+        
+    elif quantity_change > 1000:
+        conn.close()
+        log_agent_decision(item_name, f"Change by {quantity_change}", "Quarantine", "Anomaly detected: Unrealistic stock increase.")
+        return f"Transaction quarantined: Adding {quantity_change} items at once is highly anomalous and has been flagged for manual review."
     
     # Apply the update
     cursor.execute("UPDATE inventory SET quantity = ? WHERE item_name LIKE ?", (new_quantity, f"%{item_name}%"))
